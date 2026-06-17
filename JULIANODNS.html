@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNS</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Verdana, sans-serif;
+    background-color: #f4f8fb;
+    color: #2c3e50;
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .container {
+    max-width: 640px;
+    width: 100%;
+    background: white;
+    padding: 24px;
+    border-radius: 18px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+  }
+  h1 {
+    color: #2c3e50;
+    text-align: center;
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  .subtitulo {
+    text-align: center;
+    color: #7f8c8d;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  .instrucao-mediador {
+    background-color: #e8f4fd;
+    border-left: 6px solid #3498db;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .instrucao-mediador strong { color: #2471a3; }
+
+  /* Barra de progresso visual com carinhas, sem números nem texto */
+  .progresso {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .progresso .passo {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #ecf0f1;
+    border: 3px solid #d0d7de;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all .25s;
+  }
+  .progresso .passo.atual { border-color: #3498db; background: #eaf4fd; transform: scale(1.12); }
+  .progresso .passo.feito { border-color: #2ecc71; background: #eafaf1; }
+
+  .pergunta {
+    margin-bottom: 28px;
+    padding: 18px;
+    border: 2px solid #eef2f5;
+    border-radius: 14px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .pergunta.ativa { display: flex; }
+
+  .cena {
+    font-size: 80px;
+    line-height: 1;
+    margin: 6px 0 14px;
+  }
+
+  .pergunta p.enunciado {
+    font-weight: 700;
+    font-size: 19px;
+    margin: 0 0 4px;
+    color: #2c3e50;
+  }
+
+  .opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+    width: 100%;
+  }
+  .btn-opcao {
+    padding: 18px 14px;
+    font-size: 18px;
+    font-weight: 600;
+    border: 3px solid #d0d7de;
+    border-radius: 14px;
+    cursor: pointer;
+    background-color: #fff;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+  }
+  .btn-opcao .icone-opcao { font-size: 38px; flex-shrink: 0; }
+  .btn-opcao:hover { background-color: #f8f9fa; border-color: #95a5a6; transform: scale(1.02); }
+  .btn-opcao.selecionada { background-color: #eaf4fd; border-color: #3498db; }
+
+  .btn-opcao.acerto { background-color: #eafaf1; border-color: #2ecc71; }
+  .btn-opcao.erro { background-color: #fdeeec; border-color: #e74c3c; }
+  .btn-opcao.desabilitado { pointer-events: none; opacity: .85; }
+
+  .feedback-imediato {
+    margin-top: 16px;
+    font-size: 40px;
+    min-height: 50px;
+  }
+
+  #btn-proximo {
+    background-color: #3498db;
+    color: white;
+    border: none;
+    padding: 16px 30px;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 8px;
+    display: none;
+  }
+  #btn-proximo:hover { background-color: #2980b9; }
+
+  #resultado {
+    display: none;
+    margin-top: 20px;
+    padding: 26px 20px;
+    border-radius: 16px;
+    text-align: center;
+  }
+  #resultado .estrelas { font-size: 50px; margin-bottom: 10px; letter-spacing: 6px; }
+  #resultado .nota-grande { font-size: 56px; font-weight: 800; margin: 6px 0; }
+  #resultado .msg-final { font-size: 17px; line-height: 1.5; }
+  .sucesso { background-color: #eafaf1; color: #1e8449; }
+  .atencao { background-color: #fff8e1; color: #b7791f; }
+
+  #btn-reiniciar {
+    margin-top: 18px;
+    background: #ecf0f1;
+    border: 2px solid #d0d7de;
+    color: #2c3e50;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>DNS</h1>
+
+   <div class="progresso" id="barra-progresso">
+    <div class="passo atual" id="bp-1">1</div>
+    <div class="passo" id="bp-2">2</div>
+    <div class="passo" id="bp-3">3</div>
+  </div>
+
+  <!-- PERGUNTA 1 -->
+  <div class="pergunta ativa" id="p1">
+    <div class="cena">🧑‍💻</div>
+    <p class="enunciado">O QUE É UM DNS?</p>
+    <div class="opcoes">
+      <button class="btn-opcao" onclick="responder(1, 'A', this)">
+        <span class="icone-opcao">🗃️</span> AGENDA DE CONTATOS DA INTERNET
+      </button>
+      <button class="btn-opcao" onclick="responder(1, 'B', this)">
+        <span class="icone-opcao">📷</span> UMA FOTO NOVA
+      </button>
+    </div>
+    <div class="feedback-imediato" id="fb1"></div>
+  </div>
+
+  <!-- PERGUNTA 2 -->
+  <div class="pergunta" id="p2">
+    <div class="cena">🔍</div>
+    <p class="enunciado">QUANDO DIGITAMOS UM SITE, QUEM TRANSFORMA O NOME NO NÚMERO DO ACESSO?</p>
+    <div class="opcoes">
+      <button class="btn-opcao" onclick="responder(2, 'A', this)">
+        <span class="icone-opcao">🌐</span> A INTERNET
+      </button>
+      <button class="btn-opcao" onclick="responder(2, 'B', this)">
+        <span class="icone-opcao">🤖</span> O DNS
+      </button>
+    </div>
+    <div class="feedback-imediato" id="fb2"></div>
+  </div>
+
+  <!-- PERGUNTA 3 -->
+  <div class="pergunta" id="p3">
+    <div class="cena">❓</div>
+    <p class="enunciado">SE NÃO TIVESSE O DNS PARA USO,<br>O QUE ACONTECERIA?</p>
+    <div class="opcoes">
+      <button class="btn-opcao" onclick="responder(3, 'A', this)">
+        <span class="icone-opcao">🔢😵</span> TERÍAMOS QUE DECORAR O NÚMERO PARA ACESSO AO SITE. EX: 8.8.8.8, PARA ACESSAR O GOOGLE.
+      </button>
+      <button class="btn-opcao" onclick="responder(3, 'B', this)">
+        <span class="icone-opcao">💻🔌</span> NÃO TERIAMOS ACESSO A INTERNET, POIS ELE FAZ COM QUE ELA FUNCIONE.
+      </button>
+    </div>
+    <div class="feedback-imediato" id="fb3"></div>
+  </div>
+
+  <button id="btn-proximo" onclick="proximaPergunta()">Próxima ➡️</button>
+
+  <div id="resultado"></div>
+  <button id="btn-reiniciar" onclick="location.reload()">🔄 Recomeçar</button>
+</div>
+
+<script>
+  let respostas = { 1: null, 2: null, 3: null };
+  const gabarito = { 1: 'A', 2: 'B', 3: 'A' };
+  let perguntaAtual = 1;
+  const totalPerguntas = 3;
+
+  function responder(perguntaNum, alternativa, elemento) {
+    // Impede responder de novo a mesma pergunta
+    if (respostas[perguntaNum] !== null) return;
+
+    respostas[perguntaNum] = alternativa;
+    const correto = (alternativa === gabarito[perguntaNum]);
+
+    const botoes = elemento.parentElement.querySelectorAll('.btn-opcao');
+    botoes.forEach(btn => btn.classList.add('desabilitado'));
+
+    elemento.classList.add(correto ? 'acerto' : 'erro');
+
+    // Mostra qual era a certa, se errou
+    if (!correto) {
+      botoes.forEach(btn => {
+        if (btn.getAttribute('onclick').includes(`'${gabarito[perguntaNum]}'`)) {
+          btn.classList.add('acerto');
+        }
+      });
+    }
+
+    const fb = document.getElementById('fb' + perguntaNum);
+    fb.textContent = correto ? '✅' : '💛';
+
+    document.getElementById('btn-proximo').style.display = 'block';
+  }
+
+  function proximaPergunta() {
+    document.getElementById('p' + perguntaAtual).classList.remove('ativa');
+    document.getElementById('bp-' + perguntaAtual).classList.remove('atual');
+    document.getElementById('bp-' + perguntaAtual).classList.add('feito');
+    document.getElementById('bp-' + perguntaAtual).textContent = '✓';
+
+    document.getElementById('btn-proximo').style.display = 'none';
+
+    if (perguntaAtual < totalPerguntas) {
+      perguntaAtual++;
+      document.getElementById('p' + perguntaAtual).classList.add('ativa');
+      document.getElementById('bp-' + perguntaAtual).classList.add('atual');
+    } else {
+      calcularNota();
+    }
+  }
+
+  function calcularNota() {
+    let acertos = 0;
+    if (respostas[1] === gabarito[1]) acertos++;
+    if (respostas[2] === gabarito[2]) acertos++;
+    if (respostas[3] === gabarito[3]) acertos++;
+
+    let nota = (acertos / 3) * 10;
+    nota = nota % 1 === 0 ? nota : nota.toFixed(1);
+
+    const resultadoDiv = document.getElementById('resultado');
+    resultadoDiv.style.display = 'block';
+
+    if (acertos >= 2) {
+      resultadoDiv.className = 'sucesso';
+      resultadoDiv.innerHTML = `
+        <div class="nota-grande">${nota}</div>
+        <div class="nota-de10">nota de 0 a 10</div>
+        <div class="msg-final">🎉 Muito bem! Você entendeu o ajudante DNS!</div>`;
+    } else {
+      resultadoDiv.className = 'atencao';
+      resultadoDiv.innerHTML = `
+        <div class="nota-grande">${nota}</div>
+        <div class="nota-de10">nota de 0 a 10</div>
+        <div class="msg-final">👍 Bom trabalho! Vamos olhar de novo os cartões do DNS juntos.</div>`;
+    }
+
+    document.getElementById('btn-reiniciar').style.display = 'inline-block';
+    resultadoDiv.scrollIntoView({ behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>
